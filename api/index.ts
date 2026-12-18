@@ -1,4 +1,6 @@
-import type {VercelRequest,VercelResponse} from "@vercel/node";
+import type {IncomingMessage,ServerResponse} from "node:http";
+type VercelRequest=IncomingMessage & {body?:Record<string,any>;url?:string;method?:string};
+type VercelResponse=ServerResponse & {status(code:number):VercelResponse;json(body:unknown):VercelResponse};
 import {createCipheriv,createHmac,randomBytes,scrypt as scryptCb,timingSafeEqual} from "node:crypto";
 import {promisify} from "node:util";import {Pool,type PoolClient} from "pg";
 const scrypt=promisify(scryptCb);let pool:Pool|undefined;
@@ -8,7 +10,7 @@ const secret=()=>{if(!process.env.SESSION_SECRET||process.env.SESSION_SECRET.len
 const key=()=>{const k=process.env.PII_ENCRYPTION_KEY??"";if(!/^[a-f0-9]{64}$/i.test(k))throw new Error("PII_ENCRYPTION_KEY harus 64 karakter hex.");return Buffer.from(k,"hex");};
 const sign=(p:string)=>createHmac("sha256",secret()).update(p).digest("base64url");
 const makeToken=(s:Session)=>{const p=Buffer.from(JSON.stringify(s)).toString("base64url");return p+"."+sign(p);};
-const getSession=(req:VercelRequest):Session|null=>{const raw=req.headers.cookie?.split(";").map(x=>x.trim()).find(x=>x.startsWith("pln_session="))?.slice(12);if(!raw)return null;const [p,s]=raw.split(".");if(!p||!s)return null;const a=Buffer.from(sign(p)),b=Buffer.from(s);if(a.length!==b.length||!timingSafeEqual(a,b))return null;try{const v=JSON.parse(Buffer.from(p,"base64url").toString()) as Session;return v.exp>Date.now()?v:null;}catch{return null;}};
+const getSession=(req:VercelRequest):Session|null=>{const header=req.headers.cookie;const raw=(Array.isArray(header)?header.join(";"):header)?.split(";").map(x=>x.trim()).find(x=>x.startsWith("pln_session="))?.slice(12);if(!raw)return null;const [p,s]=raw.split(".");if(!p||!s)return null;const a=Buffer.from(sign(p)),b=Buffer.from(s);if(a.length!==b.length||!timingSafeEqual(a,b))return null;try{const v=JSON.parse(Buffer.from(p,"base64url").toString()) as Session;return v.exp>Date.now()?v:null;}catch{return null;}};
 const cookie=(v:string,age:number)=>"pln_session="+v+"; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age="+age;
 const out=(res:VercelResponse,status:number,data:unknown)=>res.status(status).json(data);
 const str=(v:unknown,n=500)=>typeof v==="string"?v.trim().slice(0,n):"";
