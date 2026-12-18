@@ -7,14 +7,14 @@ export const OWNER_NAME = "Bintang Toba";
 export const OWNER_EMAIL = "anakkostbgusop2@gmail.com";
 const OWNER_IDENTITAS = `${OWNER_NAME} <${OWNER_EMAIL}>`.toLowerCase();
 const GITHUB_COMMITTER = "github <noreply@github.com>";
-const TRAILER_ATRIBUSI = /^\\s*(co-authored-by|signed-off-by|acked-by|reviewed-by|helped-by|reported-by|suggested-by)\\s*:/i;
+const TRAILER_ATRIBUSI = /^\s*(co-authored-by|signed-off-by|acked-by|reviewed-by|helped-by|reported-by|suggested-by)\s*:/i;
 const POLA_AGEN = [
-  /\\barena-ai-coding-agent\\b/i,
-  /\\barena-agent\\b/i,
-  /\\b298482267\\+arena-ai-coding-agent\\[bot\\]@users\\.noreply\\.github\\.com\\b/i,
-  /\\b297053741\\+arena-agent@users\\.noreply\\.github\\.com\\b/i,
+  /\barena-ai-coding-agent\b/i,
+  /\barena-agent\b/i,
+  /\b298482267\+arena-ai-coding-agent\[bot\]@users\.noreply\.github\.com\b/i,
+  /\b297053741\+arena-agent@users\.noreply\.github\.com\b/i,
 ];
-const POLA_METADATA_AGEN = /^\\s*(generated-by|agent|x-agent|ai-generated|ai-agent)\\s*:/i;
+const POLA_METADATA_AGEN = /^\s*(generated-by|agent|x-agent|ai-generated|ai-agent)\s*:/i;
 
 const normalisasi = (nilai) => String(nilai ?? "").trim().toLowerCase();
 
@@ -30,7 +30,7 @@ export function masalahIdentitas(commit) {
   }
 
   // Footer atribusi hanya boleh menunjuk identitas pemilik repo.
-  for (const baris of String(message ?? "").split(/\\r?\\n/)) {
+  for (const baris of String(message ?? "").split(/\r?\n/)) {
     const cocokTrailer = baris.match(TRAILER_ATRIBUSI);
     if (cocokTrailer) {
       const nilai = normalisasi(baris.slice(cocokTrailer[0].length));
@@ -76,7 +76,7 @@ export function periksaRentang({ base, head }, git) {
   if (base) sahSha(base);
   const daftar = git(["rev-list", base ? `${base}..${head}` : head])
     .trim()
-    .split(/\\s+/)
+    .split(/\s+/)
     .filter(Boolean);
 
   if (!daftar.length) {
