@@ -19,6 +19,7 @@ const checkPassword=async(p:string,stored:string)=>{const [scheme,salt,hex]=stor
 export default async function handler(req:VercelRequest,res:VercelResponse){
  res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Referrer-Policy","strict-origin-when-cross-origin");res.setHeader("Content-Security-Policy","default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
  if(req.method==="OPTIONS")return res.status(204).end();
+ if(["POST","PATCH","PUT","DELETE"].includes(req.method??"")){const origin=req.headers.origin,host=req.headers["x-forwarded-host"]??req.headers.host;if(!origin||!host||new URL(origin).host!==host)return out(res,403,{error:"Permintaan lintas-origin ditolak."});}
  const url=new URL(req.url??"/","https://app.invalid"),route=url.pathname.replace(/^\/api\/?/,"").replace(/\/$/,""),session=getSession(req);
  try{
   if(route==="health"&&req.method==="GET"){await db().query("SELECT 1");return out(res,200,{status:"ok",database:"connected"});}
