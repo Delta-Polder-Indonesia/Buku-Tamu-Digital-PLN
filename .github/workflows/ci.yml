@@ -20,5 +20,7 @@ jobs:
         run: |
           npm audit --json > /tmp/npm-audit.json || true
           node -e "const a=require('/tmp/npm-audit.json'); for (const [n,v] of Object.entries(a.vulnerabilities||{})) console.log(n, v.severity, 'fix='+JSON.stringify(v.fixAvailable), 'via='+v.via.map(x=>typeof x==='string'?x:x.name).join(','))"
+      - name: Block high and critical dependency vulnerabilities
+        run: npm audit --audit-level=high
       - run: npm test
       - run: npm run build
