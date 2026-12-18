@@ -6,5 +6,6 @@ CREATE TABLE IF NOT EXISTS visitor_visits(id UUID PRIMARY KEY DEFAULT gen_random
 CREATE UNIQUE INDEX IF NOT EXISTS one_active_visit_per_card ON visitor_visits(card_id) WHERE card_id IS NOT NULL AND status='IN_PROGRESS';
 CREATE INDEX IF NOT EXISTS visits_location_created_idx ON visitor_visits(location_id,created_at DESC);
 CREATE INDEX IF NOT EXISTS visits_nik_lookup_idx ON visitor_visits(nik_lookup_hash);
+CREATE UNIQUE INDEX IF NOT EXISTS one_open_visit_per_nik ON visitor_visits(location_id,nik_lookup_hash) WHERE status IN('PENDING','IN_PROGRESS');
 CREATE TABLE IF NOT EXISTS audit_logs(id BIGSERIAL PRIMARY KEY,actor_id UUID REFERENCES admins(id),location_id UUID REFERENCES locations(id),action VARCHAR(80) NOT NULL,entity_type VARCHAR(80) NOT NULL,entity_id UUID,details JSONB NOT NULL DEFAULT '{}',created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
 CREATE TABLE IF NOT EXISTS schema_migrations(filename VARCHAR(255) PRIMARY KEY,applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
