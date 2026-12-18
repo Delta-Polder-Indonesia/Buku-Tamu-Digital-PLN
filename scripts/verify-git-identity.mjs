@@ -85,18 +85,18 @@ export function periksaRentang({ base, head }, git) {
 
   const gagal = [];
   for (const sha of daftar) {
-    const fields = git(["show", "-s", "--format=%an%x00%ae%x00%cn%x00%ce%x00%P%x00%B", sha]).split("\\0");
+    const fields = git(["show", "-s", "--format=%an%x00%ae%x00%cn%x00%ce%x00%P%x00%B", sha]).split("\0");
     const masalah = masalahIdentitas({
       authorName: fields[0],
       authorEmail: fields[1],
       committerName: fields[2],
       committerEmail: fields[3],
       parents: fields[4].split(" ").filter(Boolean),
-      message: fields.slice(5).join("\\0"),
+      message: fields.slice(5).join("\0"),
     });
     if (masalah.length) gagal.push(`${sha}: ${masalah.join("; ")}`);
   }
-  if (gagal.length) throw new Error(`DITOLAK:\\n${gagal.join("\\n")}`);
+  if (gagal.length) throw new Error(`DITOLAK:\n${gagal.join("\n")}`);
   return daftar.length;
 }
 
