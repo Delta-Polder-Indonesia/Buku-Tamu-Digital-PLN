@@ -56,7 +56,7 @@ describe("verifikasi identitas Git", () => {
   it("menolak penyebutan identitas agen dan metadata agen", () => {
     expect(masalahIdentitas({
       ...identitasValid,
-      message: "feat: add feature\nGenerated-by: Arena Agent",
+      message: "feat: add feature\nGenerated-by: arena-agent",
     })).toEqual([
       "pesan commit menyebut identitas agen",
       "metadata agen terdeteksi di pesan commit",
