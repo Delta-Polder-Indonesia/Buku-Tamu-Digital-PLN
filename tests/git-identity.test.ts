@@ -49,14 +49,14 @@ describe("verifikasi identitas Git", () => {
   it("menolak footer co-author dari identitas lain", () => {
     expect(masalahIdentitas({
       ...identitasValid,
-      message: "feat: add feature\\n\\nCo-authored-by: Agent <agent@example.com>",
+      message: "feat: add feature\n\nCo-authored-by: Agent <agent@example.com>",
     })).toContain("footer atribusi bukan identitas pemilik");
   });
 
   it("menolak penyebutan identitas agen dan metadata agen", () => {
     expect(masalahIdentitas({
       ...identitasValid,
-      message: "feat: add feature\\nGenerated-by: Arena Agent",
+      message: "feat: add feature\nGenerated-by: Arena Agent",
     })).toEqual([
       "pesan commit menyebut identitas agen",
       "metadata agen terdeteksi di pesan commit",
