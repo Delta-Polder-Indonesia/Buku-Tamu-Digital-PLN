@@ -96,7 +96,7 @@ describe("rentang commit yang diverifikasi", () => {
           "noreply@github.com",
           sha("a"),
           "fix: safe change",
-        ].join("\\0");
+        ].join("\0");
       }
       return "";
     };
