@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 // Identitas akun pemilik repo, disamakan dengan identitas GitHub yang terhubung.
-export const OWNER_NAME = "Bintang Toba";
+export const OWNER_NAME = "Delta-Polder-Indonesia";
 export const OWNER_EMAIL = "anakkostbgusop2@gmail.com";
 const OWNER_IDENTITAS = `${OWNER_NAME} <${OWNER_EMAIL}>`.toLowerCase();
 const GITHUB_COMMITTER = "github <noreply@github.com>";
