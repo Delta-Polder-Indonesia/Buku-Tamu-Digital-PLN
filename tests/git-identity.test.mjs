@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   OWNER_EMAIL,
+  OWNER_GITHUB_ID,
   OWNER_NAME,
+  OWNER_NOREPLY_EMAIL,
   masalahIdentitas,
   periksaRentang,
   rentangEvent,
@@ -30,6 +32,27 @@ describe("verifikasi identitas Git", () => {
     })).toEqual([]);
   });
 
+  it("menerima noreply hanya jika GitHub mengaitkan author dan committer ke akun pemilik", () => {
+    expect(masalahIdentitas({
+      ...identitasValid,
+      authorName: "Bintang Toba",
+      authorEmail: OWNER_NOREPLY_EMAIL,
+      committerName: "Bintang Toba",
+      committerEmail: OWNER_NOREPLY_EMAIL,
+      githubAuthorLogin: OWNER_NAME,
+      githubCommitterLogin: OWNER_NAME,
+    })).toEqual([]);
+  });
+
+  it("menolak noreply pemilik jika login GitHub tidak cocok", () => {
+    expect(masalahIdentitas({
+      ...identitasValid,
+      authorName: "Bintang Toba",
+      authorEmail: OWNER_NOREPLY_EMAIL,
+      githubAuthorLogin: "akun-lain",
+    })).toContain("author bukan identitas pemilik");
+  });
+
   it("menolak author agen atau identitas yang bukan pemilik", () => {
     expect(masalahIdentitas({
       ...identitasValid,
@@ -49,14 +72,14 @@ describe("verifikasi identitas Git", () => {
   it("menolak footer co-author dari identitas lain", () => {
     expect(masalahIdentitas({
       ...identitasValid,
-      message: "feat: add feature\n\nCo-authored-by: Agent <agent@example.com>",
+      message: "feat: add feature\\n\\nCo-authored-by: Agent <agent@example.com>",
     })).toContain("footer atribusi bukan identitas pemilik");
   });
 
   it("menolak penyebutan identitas agen dan metadata agen", () => {
     expect(masalahIdentitas({
       ...identitasValid,
-      message: "feat: add feature\nGenerated-by: arena-agent",
+      message: "feat: add feature\\nGenerated-by: arena-agent",
     })).toEqual([
       "pesan commit menyebut identitas agen",
       "metadata agen terdeteksi di pesan commit",
@@ -79,12 +102,12 @@ describe("rentang commit yang diverifikasi", () => {
     });
   });
 
-  it("menolak rentang commit kosong", () => {
-    expect(() => periksaRentang({ base: sha("a"), head: sha("b") }, () => ""))
-      .toThrow(/rentang commit kosong/);
+  it("menolak rentang commit kosong", async () => {
+    await expect(periksaRentang({ base: sha("a"), head: sha("b") }, () => ""))
+      .rejects.toThrow(/rentang commit kosong/);
   });
 
-  it("memvalidasi commit yang ditemukan pada rentang", () => {
+  it("memvalidasi commit Gmail pemilik tanpa memanggil API identitas", async () => {
     const commitSha = sha("c");
     const git = (args) => {
       if (args[0] === "rev-list") return commitSha;
@@ -96,10 +119,70 @@ describe("rentang commit yang diverifikasi", () => {
           "noreply@github.com",
           sha("a"),
           "fix: safe change",
-        ].join("\0");
+        ].join("\\0");
       }
       return "";
     };
-    expect(periksaRentang({ base: sha("a"), head: sha("b") }, git)).toBe(1);
+    await expect(periksaRentang({ base: sha("a"), head: sha("b") }, git)).resolves.toBe(1);
+  });
+
+  it("memverifikasi alias noreply ke akun GitHub pemilik", async () => {
+    const commitSha = sha("c");
+    const git = (args) => {
+      if (args[0] === "rev-list") return commitSha;
+      if (args[0] === "show") {
+        return [
+          "Bintang Toba",
+          OWNER_NOREPLY_EMAIL,
+          "Bintang Toba",
+          OWNER_NOREPLY_EMAIL,
+          sha("a"),
+          "fix: safe change",
+        ].join("\\0");
+      }
+      return "";
+    };
+    const fetcher = async () => ({
+      ok: true,
+      json: async () => ({
+        author: { login: OWNER_NAME },
+        committer: { login: OWNER_NAME },
+      }),
+    });
+    await expect(periksaRentang(
+      { base: sha("a"), head: sha("b") },
+      git,
+      { repo: "Delta-Polder-Indonesia/Buku-Tamu-Digital-PLN", token: "test-token", fetcher },
+    )).resolves.toBe(1);
+  });
+
+  it("gagal tertutup jika GitHub API tidak mengonfirmasi akun pemilik", async () => {
+    const commitSha = sha("c");
+    const git = (args) => {
+      if (args[0] === "rev-list") return commitSha;
+      if (args[0] === "show") {
+        return [
+          "Bintang Toba",
+          OWNER_NOREPLY_EMAIL,
+          "Bintang Toba",
+          OWNER_NOREPLY_EMAIL,
+          sha("a"),
+          "fix: safe change",
+        ].join("\\0");
+      }
+      return "";
+    };
+    const fetcher = async () => ({
+      ok: true,
+      json: async () => ({
+        author: { login: "akun-lain" },
+        committer: { login: "akun-lain" },
+      }),
+    });
+    await expect(periksaRentang(
+      { base: sha("a"), head: sha("b") },
+      git,
+      { repo: "Delta-Polder-Indonesia/Buku-Tamu-Digital-PLN", token: "test-token", fetcher },
+    )).rejects.toThrow(/author bukan identitas pemilik/);
   });
 });
