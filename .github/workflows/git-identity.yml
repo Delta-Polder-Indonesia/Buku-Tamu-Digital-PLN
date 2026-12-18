@@ -26,3 +26,5 @@ jobs:
           node-version: 22
       - name: Validasi author, committer, dan co-author
         run: node scripts/verify-git-identity.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
